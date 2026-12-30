@@ -13,7 +13,7 @@ dbus_service.files = org.sailfishos.browsernext153.service \
 dbus_service.path = /usr/share/dbus-1/services
 
 chrome_scripts.files = chrome/*.js
-chrome_scripts.path = $$[QT_INSTALL_LIBS]/mozembedlite/chrome/embedlite/content
+chrome_scripts.path = $$[QT_INSTALL_LIBS]/mozembedlite-next153/chrome/embedlite/content
 
 oneshots.files = oneshot.d/browser-next153-cleanup-startup-cache \
                  oneshot.d/browser-next153-update-default-data
