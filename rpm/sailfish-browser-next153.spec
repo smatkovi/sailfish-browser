@@ -97,6 +97,20 @@ Unit tests and additional data needed for functional tests
 %setup -q -n %{name}-%{version}
 
 %build
+# Silica bringt SoftKeyAction und die angehaengte Eigenschaft SoftKeys erst ab
+# SailfishOS 5.2 mit. Fehlt der Typ, laesst sich BrowserPage.qml nicht laden,
+# die Startseite entsteht nie und die Anwendung zeigt kein Fenster. In QML sind
+# angehaengte Eigenschaften nicht bedingt verwendbar, also fliegen die Stellen
+# hier heraus - nur bei einem Target ohne den Typ.
+if [ ! -e %{_libdir}/qt5/qml/Sailfish/Silica/SoftKeyAction.qml ]; then
+    python3 tools/strip-softkeys.py \
+        apps/browser/qml/pages/BrowserPage.qml \
+        apps/browser/qml/pages/components/ToolBar.qml \
+        apps/captiveportal/qml/pages/CaptivePortalPage.qml \
+        apps/captiveportal/qml/pages/components/CaptivePortalToolBar.qml \
+        apps/shared/CaptivePortalView.qml
+fi
+
 %qtc_qmake5 -r VERSION=%{version}
 %qtc_make %{?_smp_mflags}
 
