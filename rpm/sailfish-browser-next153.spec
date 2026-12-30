@@ -141,7 +141,6 @@ fi
 %{_datadir}/translations/settings-%{name}_eng_en.qm
 %{_datadir}/dbus-1/services/*.service
 %{_oneshotdir}/*
-%{_userunitdir}/user-session.target.d/50-%{name}.conf
 # Let main package own import root level
 %dir %{_libdir}/qt5/qml/org/sailfishos/browsernext153
 %{_libdir}/libsailfishbrowser-next153.so.*
@@ -162,7 +161,7 @@ fi
 /opt/tests/%{name}
 
 %changelog
-* Tue Dec 30 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.1.0-1
+* Wed Dec 30 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.1.0-1
 - Rebased onto the Jolla ESR153 browser (native content window, sparse mode,
   runtime tab traversal); keeps the -next153 identity, the extensions page,
   the notification and autoplay permissions and the Nemo.Notifications bridge
@@ -171,7 +170,7 @@ fi
 * Thu Aug 27 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.0.0-7
 - No functional change; rebuilt against the reworked extension bindings.
 
-* Sun Aug 24 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.0.0-6
+* Mon Aug 24 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.0.0-6
 - Autoplay is now listed on the permissions page and actually does something:
   Allow and Block map to media.autoplay.default through the engine settings,
   the same way popups and cookies do. The icon for it (icon-m-browser-sound)

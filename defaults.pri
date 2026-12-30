@@ -15,3 +15,11 @@ isEmpty(MLITE_INCLUDEDIR): MLITE_INCLUDEDIR = /usr/include
     message("mlite without MDConfItem - using the MGConfItem compatibility header")
     INCLUDEPATH += $$PWD/compat/mlite
 }
+
+# lipstick before 0.37 does not install intenturl.h yet (Lipstick::IntentUrl is
+# header-only); fall back to the vendored copy under compat/lipstick.
+LIPSTICK_INCLUDE_DIR = /usr/include/lipstick-qt5
+!exists($$LIPSTICK_INCLUDE_DIR/intenturl.h) {
+    message("lipstick without intenturl.h - using the vendored copy")
+    INCLUDEPATH += $$PWD/compat/lipstick
+}

@@ -17,7 +17,7 @@ testnavigationdata.path = /opt/tests/sailfish-browser-next153/manual/navigation/
 
 webtestdata.files = webtest/*.html \
                     webtest/*.js
-webtestdata.path = /opt/tests/sailfish-browser/manual/webtest/
+webtestdata.path = /opt/tests/sailfish-browser-next153/manual/webtest/
 
 # .desktop file used for functional testing
 testdesktop.files = test-sailfish-browser-next153.desktop

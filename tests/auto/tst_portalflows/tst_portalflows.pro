@@ -5,7 +5,7 @@ CONFIG -= app_bundle
 SOURCES += tst_portalflows.cpp ../../../apps/captiveportal/portalflowservice.cpp
 HEADERS += ../../../apps/captiveportal/portalflowservice.h
 INCLUDEPATH += ../../../apps/captiveportal
-target.path = /opt/tests/sailfish-browser/auto
+target.path = /opt/tests/sailfish-browser-next153/auto
 INSTALLS += target
 
 SOURCES += ../../../apps/captiveportal/captiveportalservice.cpp \

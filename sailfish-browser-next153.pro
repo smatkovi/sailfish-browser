@@ -25,9 +25,8 @@ data.path = /usr/share/sailfish-browser-next153/data
 
 INSTALLS += desktop dbus_service oneshots data
 
-usersession.path = /usr/lib/systemd/user/user-session.target.d
-usersession.files += 50-sailfish-browser-next153.conf
-INSTALLS += usersession
+# No user-session drop-in here: the stock browser booster would preload the
+# stock engine, and a -next153 process would then map two libxul copies.
 
 OTHER_FILES += \
     rpm/*.spec

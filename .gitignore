@@ -13,3 +13,22 @@ sailfish-browser-next153.pro.user
 installroot/
 RPMS/
 backup-unit/vault-browser*
+
+# Build-Artefakte des qmake-Baums
+Makefile
+*.o
+*.moc
+*.so
+*.qm
+qrc_*.cpp
+target_wrapper.sh
+installroot/
+RPMS/
+.mb2/
+apps/browser/sailfish-browser-next153
+apps/captiveportal/sailfish-captiveportal-next153
+backup-unit/vault-browser-next153
+tests/auto/*/tst_*
+!tests/auto/*/tst_*.cpp
+!tests/auto/*/tst_*.pro
+!tests/auto/*/tst_*.h
