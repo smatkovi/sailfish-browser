@@ -1,3 +1,3 @@
 #!/bin/sh
-rm -rf ~/.local/share/org.sailfishos/browser/.mozilla/startupCache
-rm -rf ~/.local/share/org.sailfishos/captiveportal/.mozilla/startupCache
+rm -rf ~/.local/share/org.sailfishos/browsernext153/.mozilla/startupCache
+rm -rf ~/.local/share/org.sailfishos/captiveportalnext153/.mozilla/startupCache

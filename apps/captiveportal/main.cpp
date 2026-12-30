@@ -63,7 +63,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     app->setAttribute(Qt::AA_SynthesizeTouchForUnhandledMouseEvents, true);
 
     const bool sparse = BrowserAppInfo::sparse();
-    app->setApplicationName(sparse ? QStringLiteral("browser-sparse-next153") : QStringLiteral("captiveportal-next153"));
+    app->setApplicationName(sparse ? QStringLiteral("browsersparsenext153") : QStringLiteral("captiveportalnext153"));
     app->setOrganizationName(QStringLiteral("org.sailfishos"));
 
     CaptivePortalService *portalService = sparse ? nullptr : new CaptivePortalService(app.data());

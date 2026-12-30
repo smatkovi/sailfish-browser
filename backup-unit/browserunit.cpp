@@ -70,10 +70,10 @@ void stop_browser()
 
 namespace {
 
-const QString browser_dir = ".local/share/org.sailfishos/browser";
+const QString browser_dir = ".local/share/org.sailfishos/browsernext153";
 const QString moz_dir = browser_dir + "/.mozilla";
 // thumbs
-const QString cache_dir = ".cache/org.sailfishos/browser";
+const QString cache_dir = ".cache/org.sailfishos/browsernext153";
 // files
 const QString bookmarks = "/bookmarks.json";
 const QString database = "/sailfish-browser-next153.sqlite";

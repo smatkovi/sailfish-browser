@@ -1,6 +1,6 @@
 #!/bin/sh
-BROWSER_PROFILE_DIR=${HOME}/.local/share/org.sailfishos/browser-next153/.mozilla
-CAPTIVE_PORTAL_PROFILE_DIR=${HOME}/.local/share/org.sailfishos/captiveportal-next153/.mozilla
+BROWSER_PROFILE_DIR=${HOME}/.local/share/org.sailfishos/browsernext153/.mozilla
+CAPTIVE_PORTAL_PROFILE_DIR=${HOME}/.local/share/org.sailfishos/captiveportalnext153/.mozilla
 BROWSER_DATA_DIR=/usr/share/sailfish-browser-next153/data
 
 for PROFILE_DIR in "$BROWSER_PROFILE_DIR" "$CAPTIVE_PORTAL_PROFILE_DIR"; do

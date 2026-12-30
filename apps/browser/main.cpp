@@ -138,7 +138,7 @@ Q_DECL_EXPORT int main(int argc, char *argv[])
     //% "Browser"
     view->setTitle(qtTrId("sailfish-browser-next153-ap-name"));
 
-    app->setApplicationName(QStringLiteral("browser-next153"));
+    app->setApplicationName(QStringLiteral("browsernext153"));
     app->setOrganizationName(QStringLiteral("org.sailfishos"));
 
     const char *uri = "Sailfish.Browser";

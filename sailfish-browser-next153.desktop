@@ -13,4 +13,4 @@ X-Maemo-Method=org.sailfishos.browsernext153.ui.openUrl
 [X-Sailjail]
 Permissions=WebView;Notifications;Audio;Camera;Location;Internet;UserDirs;RemovableMedia;MediaIndexing
 OrganizationName=org.sailfishos
-ApplicationName=browser-next153
+ApplicationName=browsernext153
