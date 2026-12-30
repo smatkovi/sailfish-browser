@@ -55,7 +55,9 @@ Requires: sailfish-policy >= 0.3.31
 Requires: libkeepalive >= 1.7.0
 Requires: sailfish-components-pickers-qt5 >= 0.1.7
 Requires: nemo-qml-plugin-notifications-qt5 >= 1.0.12
-Requires: amber-qml-plugin-mpris >= 1.2.10
+# 1.2.10 only matters once the engine publishes a media session; until then
+# BrowserMediaPlayer stays dormant and 1.2.9 (SFOS 5.0) is enough.
+Requires: amber-qml-plugin-mpris >= 1.2.9
 # The stock browser booster preloads the stock engine; a -next153 process would
 # then map two libxul copies. The icon starts through D-Bus activation, so the
 # booster is not needed here.

@@ -11,8 +11,10 @@ Loader {
     id: mediaPlayer
 
     property var browserWindow
-    readonly property var controller: WebEngine.mediaController
-    readonly property bool publishable: controller.available && !controller.privateBrowsing
+    // Engines before the media-session API (our 153.4 build among them) have no
+    // mediaController; the player then simply stays dormant.
+    readonly property var controller: WebEngine.mediaController || null
+    readonly property bool publishable: !!controller && controller.available && !controller.privateBrowsing
 
     active: false
 
