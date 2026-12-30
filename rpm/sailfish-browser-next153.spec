@@ -111,6 +111,14 @@ if [ ! -e %{_libdir}/qt5/qml/Sailfish/Silica/SoftKeyAction.qml ]; then
         apps/shared/CaptivePortalView.qml
 fi
 
+# backgroundMediaEnabled gehoert zur Media-Session-Erweiterung von qtmozembed,
+# die unsere 153.4-Engine noch nicht mitbringt. Eine Zuweisung an eine nicht
+# vorhandene Eigenschaft macht die ganze BrowserPage.qml unlad- und damit die
+# Anwendung fensterlos.
+if ! grep -q backgroundMediaEnabled %{_includedir}/qmozview_defined_wrapper.h; then
+    sed -i "/^ *backgroundMediaEnabled:/d" apps/browser/qml/pages/BrowserPage.qml
+fi
+
 %qtc_qmake5 -r VERSION=%{version}
 %qtc_make %{?_smp_mflags}
 
