@@ -1,6 +1,7 @@
 /****************************************************************************
 **
 ** Copyright (c) 2020 - 2021 Open Mobile Platform LLC.
+** Copyright (c) 2026 Jolla Mobile Ltd
 **
 ****************************************************************************/
 
@@ -9,7 +10,7 @@
  * You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 
-import QtQuick 2.2
+import QtQuick 2.6
 import QtQuick.Window 2.2 as QuickWindow
 import Sailfish.Silica 1.0
 import Sailfish.Silica.private 1.0 as Private
@@ -23,18 +24,36 @@ Page {
 
     readonly property bool active: status == PageStatus.Active
 
+    readonly property string invocationHeading: NetworkPortal ? NetworkPortal.heading : ""
+    readonly property string signInHeading: flowController && flowController.activeFlow
+                                            ? flowController.heading : invocationHeading
+
     property alias overlay: overlay
     property alias url: webView.url
     property alias title: webView.title
     property alias webView: webView
     property alias inputRegion: inputRegion
+    readonly property var flowController: PortalFlows ? portalView.portalFlows : null
+
+    SoftKeys.left: portalView.SoftKeys.left
+    SoftKeys.right: portalView.SoftKeys.right
 
     function load(url, title) {
         webView.load(url, title)
     }
 
+    function closePage() {
+        if (flowController && flowController.activeFlow) {
+            flowController.close(flowController.activeFlowId, "cancelled")
+        } else if (WebUtils.sparse) {
+            webView.contentItem.flowController.closeFlow({"tabId": webView.contentItem.selectedTabId})
+        } else {
+            window.closeNetwork()
+        }
+    }
+
     function bringToForeground(window) {
-        if ((webView.visibility < QuickWindow.Window.Maximized) && window) {
+        if ((webView.chromeWindow.visibility < QuickWindow.Window.Maximized) && window) {
             window.raise()
         }
     }
@@ -46,6 +65,7 @@ Page {
             webView.applyContentOrientation(pageOrientation)
         }
     }
+    onOrientationChanged: webView.applyContentOrientation(orientation)
 
     orientationTransitions: orientationFader.orientationTransition
 
@@ -59,14 +79,11 @@ Page {
     Shared.OrientationFader {
         id: orientationFader
 
+        immediate: true
         visible: webView.contentItem
         page: browserPage
         fadeTarget: overlay
-        color: webView.contentItem ? (webView.resourceController.videoActive &&
-                                      webView.contentItem.fullscreen ? "black" : webView.contentItem.backgroundColor)
-                                   : "white"
-
-        onApplyContentOrientation: webView.applyContentOrientation(browserPage.orientation)
+        color: portalView.surfaceColor
     }
 
     Private.VirtualKeyboardObserver {
@@ -76,7 +93,6 @@ Page {
         transpose: window._transpose
         orientation: browserPage.orientation
 
-        onWindowChanged: webView.chromeWindow = window
 
         // Update content height only after virtual keyboard fully opened.
         states: State {
@@ -92,15 +108,18 @@ Page {
     Shared.WebView {
         id: webView
 
-        activePortalMode: true
+        contentItem: portalView
         enabled: overlay.animator.allowContentUse
-        fullscreenHeight: portrait ? Screen.height : Screen.width
-        portrait: browserPage.isPortrait
-        maxLiveTabCount: 3
+        fullscreenHeight: browserPage.height
+        // Keep native PDF search and keypad controls above the keyboard.
+        keyboardInset: (overlay.toolBar.finding || Private.KeyNavigationConfig.softKeys) && virtualKeyboardObserver.opened
+                       ? virtualKeyboardObserver.imSize : 0
         toolbarHeight: overlay.animator.opened ? overlay.toolBar.rowHeight : 0
+        headerHeight: signInHeader.height
         rotationHandler: browserPage
         imOpened: virtualKeyboardObserver.opened
-        canShowSelectionMarkers: false
+        // Sparse supports normal text selection; network portals keep it hidden.
+        canShowSelectionMarkers: WebUtils.sparse
 
         onForegroundChanged: {
             if (foreground && webView.chromeWindow) {
@@ -108,32 +127,51 @@ Page {
             }
         }
 
-        onTouched: {
-            if (contentFullscreen) {
-                fullscreenCloseVisibleTimer.restart()
-            }
-        }
 
-        onWebContentOrientationChanged: orientationFader.waitForWebContentOrientationChanged = false
+
 
         function applyContentOrientation(orientation) {
-            orientationFader.waitForWebContentOrientationChanged = (contentItem && contentItem.active)
+            reportWindowOrientation(_qtScreenOrientation(orientation))
+        }
+    }
 
-            switch (orientation) {
-            case Orientation.None:
-            case Orientation.Portrait:
-                updateContentOrientation(Qt.PortraitOrientation)
-                break
-            case Orientation.Landscape:
-                updateContentOrientation(Qt.LandscapeOrientation)
-                break
-            case Orientation.PortraitInverted:
-                updateContentOrientation(Qt.InvertedPortraitOrientation)
-                break
-            case Orientation.LandscapeInverted:
-                updateContentOrientation(Qt.InvertedLandscapeOrientation)
-                break
-            }
+    Shared.CaptivePortalView {
+        id: portalView
+
+        webView: webView
+        anchors {
+            fill: parent
+            topMargin: Math.max(webView.headerHeight,
+                                webView.displayCutoutAllowed ? 0 : webView._contentCutoutTop)
+            rightMargin: webView.displayCutoutAllowed ? 0 : webView._contentCutoutRight
+            bottomMargin: webView.displayCutoutAllowed ? 0 : webView._contentCutoutBottom
+            leftMargin: webView.displayCutoutAllowed ? 0 : webView._contentCutoutLeft
+        }
+        onTouched: {
+            if (fullscreen) fullscreenCloseVisibleTimer.restart()
+            if (textSelectionController) clearSelection()
+        }
+        portalService: PortalFlows
+    }
+
+    Shared.Background {
+        id: signInHeader
+
+        width: parent.width
+        height: visible ? webView._contentCutoutTop + Theme.itemSizeSmall : 0
+        visible: browserPage.signInHeading.length > 0 && !webView.contentFullscreen
+
+        Label {
+            x: webView._contentCutoutLeft + Theme.horizontalPageMargin
+            y: webView._contentCutoutTop
+            width: parent.width - x - webView._contentCutoutRight - Theme.horizontalPageMargin
+            height: Theme.itemSizeSmall
+            verticalAlignment: Text.AlignVCenter
+            text: browserPage.signInHeading
+            textFormat: Text.PlainText
+            maximumLineCount: 1
+            truncationMode: TruncationMode.Fade
+            color: Theme.highlightColor
         }
     }
 
@@ -169,9 +207,7 @@ Page {
 
         window: webView.chromeWindow
         orientation: browserPage.orientation // Qt and Silica orientations match
-        overlayMask: (webView.enabled && browserPage.active && !webView.touchBlocked)
-                     ? Qt.rect(0, overlay.y, browserPage.width, browserPage.height - overlay.y)
-                     : Qt.rect(0, 0, browserPage.width, browserPage.height)
+        overlayMask: Qt.rect(0, 0, browserPage.width, browserPage.height)
         closeButtonMask: fullscreenClose.visible ? Qt.rect(fullscreenClose.x, fullscreenClose.y,
                                                            fullscreenClose.width, fullscreenClose.height)
                                                  : Qt.rect(0, 0, 0, 0)
@@ -213,16 +249,23 @@ Page {
                 return
             }
 
-            if (!webView.tabModel.activateTab(url)) {
+            webView.reopen()
+            if (WebUtils.sparse || !webView.tabModel.activateTab(url)) {
                 webView.clearSelection()
                 webView.tabModel.newTab(url, false)
                 overlay.dismiss(!Qt.application.active /* immadiate */)
             }
+            if (webView.nativeWindow) webView.nativeWindow.showFullScreen()
+            webView.chromeWindow.showFullScreen()
             bringToForeground(webView.chromeWindow)
             window.activate()
         }
         onShowChrome: {
+            if (WebUtils.sparse && !webView.tabModel.count) return
+            webView.reopen()
             overlay.dismiss(!Qt.application.active /* immadiate */)
+            if (webView.nativeWindow) webView.nativeWindow.showFullScreen()
+            webView.chromeWindow.showFullScreen()
             bringToForeground(webView.chromeWindow)
             window.activate()
         }

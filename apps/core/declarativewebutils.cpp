@@ -37,9 +37,10 @@
 
 #include <math.h>
 #include "declarativewebutils.h"
+#include "browserappinfo.h"
 #include "browserpaths.h"
 
-static const auto defaultUserAgentUpdateUrl = QStringLiteral("https://browser.sailfishos.org/gecko/115.0/ua-update.json");
+static const auto defaultUserAgentUpdateUrl = QStringLiteral("https://browser.sailfishos.org/gecko/153.0/ua-update.json");
 
 static DeclarativeWebUtils *gSingleton = 0;
 
@@ -100,6 +101,11 @@ void DeclarativeWebUtils::openUrl(const QString &url)
     emit openUrlRequested(tmpUrl);
 }
 
+bool DeclarativeWebUtils::sparse() const
+{
+    return BrowserAppInfo::sparse();
+}
+
 void DeclarativeWebUtils::openSettings()
 {
     emit openSettingsRequested();
@@ -136,10 +142,6 @@ void DeclarativeWebUtils::updateWebEngineSettings()
 
     // Enable internet search
     webEngineSettings->setPreference(QString("keyword.enabled"), QVariant(true));
-
-    // Remove this override after rebasing the bundled Gecko to esr140 or
-    // newer, where HTTPS-First is the default for normal browsing.
-    webEngineSettings->setPreference(QStringLiteral("dom.security.https_first"), QVariant(true));
 
     setRenderingPreferences();
 }
@@ -189,6 +191,9 @@ DeclarativeWebUtils *DeclarativeWebUtils::instance()
 QString DeclarativeWebUtils::displayableUrl(const QString &fullUrl) const
 {
     QUrl url(fullUrl);
+    if (url.isLocalFile() && url.host().isEmpty() && !url.fileName().isEmpty()) {
+        return url.fileName();
+    }
     // Leaving only the scheme, host address, and port (if present).
     QString returnUrl = url.toDisplayString(QUrl::RemoveUserInfo
                                             | QUrl::RemovePath

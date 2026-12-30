@@ -26,8 +26,9 @@ public:
 
 public slots:
     void applicationClosingStarted();
-    void cancelCloseApplication();
     void closeApplication();
+    void setPendingFlowResults(bool pending);
+    void applicationOpened();
 
 private slots:
     void onContextDestroyed();
@@ -38,6 +39,7 @@ private:
     DownloadManager *m_downloadManager;
     QTimer m_shutdownWatchdog;
     bool m_closing;
+    bool m_pendingFlowResults = false;
 };
 
 #endif

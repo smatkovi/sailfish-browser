@@ -29,9 +29,6 @@ Shared.Background {
     property alias animator: overlayAnimator
 
     function loadPage(url)  {
-        if (webView && webView.tabModel.count === 0) {
-            webView.clearSurface()
-        }
         // let gecko figure out how to handle malformed URLs
         var pageUrl = url
         if (!isNaN(pageUrl) && pageUrl.trim()) {
@@ -46,7 +43,7 @@ Shared.Background {
         overlay.animator.showChrome(immediate)
     }
 
-    y: webView.fullscreenHeight - toolBar.height
+    y: webView.fullscreenHeight - webView.keyboardInset - toolBar.height
     width: parent.width
     height: toolBar.height + virtualKeyboardObserver.panelSize
     // `visible` is controlled by Browser.OverlayAnimator

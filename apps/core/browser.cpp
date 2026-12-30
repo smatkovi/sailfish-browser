@@ -18,7 +18,9 @@
 #include "browserappinfo.h"
 
 #include <QDir>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QMimeDatabase>
 #include <QQmlContext>
 #include <QQuickView>
 #include <QTimer>
@@ -80,6 +82,9 @@ Browser::Browser(QQuickView *view, const QString &dataPath, QObject *parent)
 
     SailfishOS::WebEngine::initialize(BrowserAppInfo::profileName());
     SailfishOS::WebEngineSettings::initialize();
+    SailfishOS::WebEngineSettings::instance()->setPreference(
+            QStringLiteral("embedlite.pdfjs.integratedFind"),
+            !BrowserAppInfo::captivePortal());
 
     DeclarativeWebUtils *utils = DeclarativeWebUtils::instance();
     DownloadManager *downloadManager = DownloadManager::instance();
@@ -88,7 +93,7 @@ Browser::Browser(QQuickView *view, const QString &dataPath, QObject *parent)
     d->view->rootContext()->setContextProperty("Settings", SettingManager::instance());
     d->view->rootContext()->setContextProperty("DownloadManager", downloadManager);
 
-    QString mainQml = BrowserAppInfo::captivePortal() ? "captiveportal.qml" : "browser.qml";
+    QString mainQml = (BrowserAppInfo::captivePortal() || BrowserAppInfo::sparse()) ? "captiveportal.qml" : "browser.qml";
 
 #ifdef USE_RESOURCES
     d->view->setSource(QUrl(QString("qrc:///") + mainQml));
@@ -101,6 +106,12 @@ void Browser::load()
 {
     Q_ASSERT_X(qGuiApp, Q_FUNC_INFO, "There should always be a QGuiApplication running.");
     const QStringList arguments = qGuiApp->arguments();
+    if (BrowserAppInfo::sparse()) {
+        for (const QString &argument : arguments.mid(1)) {
+            openUrl(argument);
+        }
+        return;
+    }
     if (!arguments.contains(QStringLiteral("-prestart"))) {
         if (arguments.count() > 1 && (arguments.last() != QStringLiteral("-debugMode"))) {
             DeclarativeWebUtils::instance()->openUrl(arguments.last());
@@ -123,7 +134,24 @@ QString Browser::applicationFilePath()
 
 void Browser::openUrl(const QString &url)
 {
-    Q_D(Browser);
+    if (BrowserAppInfo::sparse()) {
+        QUrl target(url, QUrl::StrictMode);
+        if (target.scheme().isEmpty() && !url.startsWith(QLatin1Char('-'))) {
+            target = QUrl::fromLocalFile(QFileInfo(url).absoluteFilePath());
+        }
+        const bool webUrl = !target.host().isEmpty()
+                && (target.scheme() == QLatin1String("http")
+                    || target.scheme() == QLatin1String("https"));
+        const QFileInfo file(target.toLocalFile());
+        const bool localPdf = target.isLocalFile()
+                && (target.host().isEmpty() || target.host() == QLatin1String("localhost"))
+                && file.isFile() && file.isReadable()
+                && QMimeDatabase().mimeTypeForFile(file, QMimeDatabase::MatchContent).name()
+                    == QLatin1String("application/pdf");
+        if (!target.isValid() || (!webUrl && !localPdf)) return;
+        DeclarativeWebUtils::instance()->openUrl(target.toString(QUrl::FullyEncoded));
+        return;
+    }
     DeclarativeWebUtils::instance()->openUrl(url);
 }
 
@@ -134,13 +162,11 @@ void Browser::openSettings()
 
 void Browser::openNewTabView()
 {
-    Q_D(Browser);
     emit DeclarativeWebUtils::instance()->activateNewTabViewRequested();
 }
 
 void Browser::showChrome()
 {
-    Q_D(Browser);
     emit DeclarativeWebUtils::instance()->showChrome();
 }
 

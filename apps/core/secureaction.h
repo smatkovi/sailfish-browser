@@ -2,6 +2,7 @@
 **
 ** Copyright (c) 2018 - 2021 Jolla Ltd.
 ** Copyright (c) 2021 Open Mobile Platform LLC.
+** Copyright (c) 2026 Jolla Mobile Ltd
 **
 ****************************************************************************/
 
@@ -14,6 +15,7 @@
 
 #include <QObject>
 #include <QDBusAbstractAdaptor>
+#include <QDBusContext>
 
 #include <QJSValue>
 
@@ -40,7 +42,7 @@ private:
     SecureAction * const m_secureAction;
 };
 
-class SecureAction : public QObject
+class SecureAction : public QObject, protected QDBusContext
 {
     Q_OBJECT
     Q_PROPERTY(bool available READ isAvailable NOTIFY availableChanged)
@@ -65,6 +67,7 @@ private:
     friend class SecureActionAuthenticatorAdaptor;
     class ServiceWatcher;
 
+    bool isDeviceLockCaller() const;
     void setAvailable(bool available);
     void cancel();
 

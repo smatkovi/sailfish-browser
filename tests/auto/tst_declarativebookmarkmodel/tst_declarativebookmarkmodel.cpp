@@ -1,6 +1,7 @@
 /****************************************************************************
 **
 ** Copyright (c) 2014 - 2021 Jolla Ltd.
+** Copyright (c) 2026 Jolla Mobile Ltd
 **
 ****************************************************************************/
 
@@ -10,6 +11,7 @@
 
 #include <QtTest>
 #include <QFile>
+#include <QStandardPaths>
 #include <QTextStream>
 
 #include "declarativebookmarkmodel.h"
@@ -53,7 +55,9 @@ private:
 
 void tst_declarativebookmarkmodel::initTestCase()
 {
+    QStandardPaths::setTestModeEnabled(true);
     QString settingsLocation = BrowserPaths::dataLocation();
+
     if (settingsLocation.isNull()) {
         return;
     }
@@ -194,11 +198,19 @@ void tst_declarativebookmarkmodel::setActiveUrl()
 void tst_declarativebookmarkmodel::clearBookmarks()
 {
     QSignalSpy countChangeSpy(m_model, SIGNAL(countChanged()));
+    m_model->setActiveUrl(JOLLA_URL);
+    QSignalSpy activeUrlBookmarkedChangedSpy(m_model, SIGNAL(activeUrlBookmarkedChanged()));
 
     BookmarkManager::instance()->clear();
 
     QCOMPARE(countChangeSpy.count(), 1);
+    QCOMPARE(activeUrlBookmarkedChangedSpy.count(), 1);
     QCOMPARE(m_model->rowCount(), 0);
+    QVERIFY(!m_model->activeUrlBookmarked());
+
+    BookmarkManager::instance()->clear();
+    QCOMPARE(countChangeSpy.count(), 1);
+    QCOMPARE(activeUrlBookmarkedChangedSpy.count(), 1);
 }
 
 void tst_declarativebookmarkmodel::updateFavoriteIcon()

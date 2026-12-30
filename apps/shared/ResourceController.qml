@@ -2,6 +2,7 @@
 **
 ** Copyright (c) 2013 - 2019 Jolla Ltd.
 ** Copyright (c) 2019 - 2021 Open Mobile Platform LLC.
+** Copyright (c) 2026 Jolla Mobile Ltd
 ** Contact: Dmitry Rozhkov <dmitry.rozhkov@jolla.com>
 ** Contact: Raine Makelainen <raine.makelainen@jollamobile.com>
 **
@@ -24,8 +25,10 @@ Item {
     property QtObject webPage
     property bool videoActive
     property bool audioActive
+    property bool mediaPlaybackActive
     readonly property alias displayOff: screenBlanked.blanked
     property bool background
+    property bool foreground: !background
 
     property string _mediaState: "pause"
     property string _lastStateOwner
@@ -35,9 +38,15 @@ Item {
     property bool _webrtcAudioActive
     property bool _webrtcVideoActive
 
+    Component.onCompleted: {
+        WebEngine.addObserver("network-enable")
+        WebEngine.addObserver("webrtc-media-info")
+        connectionHelper.notifyOfflineStatus()
+    }
+
     function calculateStatus() {
         var video = _webrtcVideoActive
-        var audio = _webrtcAudioActive
+        var audio = _webrtcAudioActive || mediaPlaybackActive
 
         if (_mediaState === "play" && _lastStateOwner === _lastMetaOwner) {
             if (_isVideoStream) {
@@ -68,6 +77,8 @@ Item {
         }
     }
 
+    onMediaPlaybackActiveChanged: calculateStatus()
+
     onAudioActiveChanged: {
         if (!audioActive && screenBlanked.blanked) {
             delayedSuspend.suspendIntention = true
@@ -87,11 +98,11 @@ Item {
         target: WebEngine
 
         onInitialized: {
-          WebEngine.addObserver("network-enable")
-          WebEngine.addObserver("webrtc-media-info")
-          WebEngine.addObserver("embed:alert")
-          WebEngine.addObserver("embed:alert-close")
-          connectionHelper.notifyOfflineStatus()
+            WebEngine.addObserver("network-enable")
+            WebEngine.addObserver("webrtc-media-info")
+            WebEngine.addObserver("embed:alert")
+            WebEngine.addObserver("embed:alert-close")
+            connectionHelper.notifyOfflineStatus()
         }
         onRecvObserve: {
             if (message === "media-decoder-info") {
@@ -215,7 +226,7 @@ Item {
 
     DisplayBlanking {
         // This is stopping screen blank timer.
-        preventBlanking: videoActive
+        preventBlanking: videoActive && foreground
     }
 
     Timer {

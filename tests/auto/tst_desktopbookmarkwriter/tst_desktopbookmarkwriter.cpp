@@ -1,6 +1,7 @@
 /****************************************************************************
 **
 ** Copyright (c) 2014 - 2021 Jolla Ltd.
+** Copyright (c) 2026 Jolla Mobile Ltd
 **
 ****************************************************************************/
 
@@ -14,6 +15,7 @@
 
 #include <MDesktopEntry>
 #include <QtTest>
+#include <QStandardPaths>
 #include <QStringList>
 
 class tst_desktopbookmarkwriter : public QObject
@@ -30,6 +32,7 @@ private slots:
     void invalidInput();
     void writeDesktopFile_data();
     void writeDesktopFile();
+    void escapeDesktopEntryValues();
     void cleanupTestCase();
 
 private:
@@ -41,6 +44,7 @@ private:
 tst_desktopbookmarkwriter::tst_desktopbookmarkwriter(QObject *parent)
     : QObject(parent)
 {
+    QStandardPaths::setTestModeEnabled(true);
     DesktopBookmarkWriter::setTestModeEnabled(true);
 }
 
@@ -133,6 +137,28 @@ void tst_desktopbookmarkwriter::writeDesktopFile()
     QCOMPARE(desktopEntry.url(), outputLink);
     QVERIFY(desktopEntry.icon().startsWith(outputIcon));
     QCOMPARE(desktopEntry.comment(), outputTitle);
+}
+
+void tst_desktopbookmarkwriter::escapeDesktopEntryValues()
+{
+    const QString title(QStringLiteral("Title\nType=Application\\suffix"));
+    const QString url(QStringLiteral("https://example.com/path\\part"));
+    QSignalSpy savedSpy(&writer, SIGNAL(saved(QString)));
+    writer.save(url, title, QStringLiteral("icon\\name"));
+    const QString desktopFile = writtenDesktopFile(savedSpy);
+    desktopFiles << desktopFile;
+
+    QFile file(desktopFile);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray contents = file.readAll();
+    QVERIFY(contents.contains("Name=Title\\nType=Application\\\\suffix\n"));
+    QVERIFY(contents.contains("Icon=icon\\\\name\n"));
+    QVERIFY(contents.contains("URL=https://example.com/path\\\\part\n"));
+    QVERIFY(!contents.contains("\nType=Application\n"));
+
+    MDesktopEntry desktopEntry(desktopFile);
+    QCOMPARE(desktopEntry.name(), title);
+    QCOMPARE(desktopEntry.url(), url);
 }
 
 void tst_desktopbookmarkwriter::cleanupTestCase()

@@ -23,7 +23,7 @@ data.files = data/prefs.js \
              data/ua-update.json.in
 data.path = /usr/share/sailfish-browser-next153/data
 
-INSTALLS += desktop dbus_service chrome_scripts oneshots data
+INSTALLS += desktop dbus_service oneshots data
 
 usersession.path = /usr/lib/systemd/user/user-session.target.d
 usersession.files += 50-sailfish-browser-next153.conf

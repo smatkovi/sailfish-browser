@@ -1,0 +1,11 @@
+/* mlite before 0.5 (SailfishOS 5.0 ships 0.4.3) has no MDConfItem; the class
+ * was added there as a straight rename of MGConfItem, same dconf backend and
+ * same API. Map it back so the sources can keep using the current name. */
+#ifndef SFB_NEXT153_COMPAT_MDCONFITEM
+#define SFB_NEXT153_COMPAT_MDCONFITEM
+
+#include <MGConfItem>
+
+typedef MGConfItem MDConfItem;
+
+#endif

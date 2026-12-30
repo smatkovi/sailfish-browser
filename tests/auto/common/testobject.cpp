@@ -16,28 +16,40 @@
 #include <QQmlEngine>
 #include <QQuickView>
 #include <QQuickItem>
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+#include <QRandomGenerator>
+#endif
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTime>
 #include <QtTest>
 
 TestObject::TestObject()
     : QObject()
     , running(true)
+    , mRootObject(nullptr)
 {
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
     QTime time = QTime::currentTime();
     qsrand((uint)time.msec());
+#endif
+
+    QStandardPaths::setTestModeEnabled(true);
 }
 
 TestObject::TestObject(QByteArray qmlData)
     : QObject()
     , running(true)
+    , mRootObject(nullptr)
 {
+#if QT_VERSION < QT_VERSION_CHECK(5, 10, 0)
     QTime time = QTime::currentTime();
     qsrand((uint)time.msec());
+#endif
 
     setTestData(qmlData);
     mView.showFullScreen();
-    QTest::qWaitForWindowExposed(&mView);
+    (void)QTest::qWaitForWindowExposed(&mView);
 }
 
 void TestObject::init(const QUrl &url)
@@ -47,7 +59,7 @@ void TestObject::init(const QUrl &url)
 
     setTestUrl(url);
     mView.showFullScreen();
-    QTest::qWaitForWindowExposed(&mView);
+    (void)QTest::qWaitForWindowExposed(&mView);
 }
 
 /*!
@@ -88,7 +100,11 @@ void TestObject::setContextProperty(const QString &name, QObject *value)
 
 int TestObject::random(int min, int max)
 {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 10, 0)
+    return QRandomGenerator::global()->bounded(((max + 1) - min) + min);
+#else
     return qrand() % ((max + 1) - min) + min;
+#endif
 }
 
 QObject *TestObject::rootObject() const

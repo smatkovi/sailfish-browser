@@ -1,6 +1,7 @@
 /*
  * Copyright (c) 2014 - 2021 Jolla Ltd.
  * Copyright (c) 2019 Open Mobile Platform LLC.
+ * Copyright (c) 2026 Jolla Mobile Ltd
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. If a copy of the MPL was not distributed with this file,
@@ -10,6 +11,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.Browser 1.0
+import SailfishNext153.WebEngine 1.0
 import "." as Browser
 import "../../shared" as Shared
 
@@ -17,6 +19,13 @@ Column {
     id: toolBarRow
 
     property string url
+    property bool isPdf
+    property bool finding
+    property int pdfRequest
+    readonly property var contentItem: webView.contentItem
+    readonly property var security: contentItem && contentItem.security
+    readonly property bool connectionDetailsEnabled: WebUtils.sparse && /^https?:\/\//i.test(url)
+                                                 && security && security.validState
     readonly property real rowHeight: height
     readonly property int maxRowCount: 1
 
@@ -47,6 +56,60 @@ Column {
 
     signal showChrome
 
+    function updatePdfState() {
+        ++pdfRequest
+        isPdf = false
+        finding = false
+        webView.findInPageHasResult = false
+        pdfStateTimer.restart()
+    }
+
+    function find(backwards, again) {
+        if (isPdf && contentItem) {
+            contentItem.sendAsyncMessage("embedui:find", {
+                "text": finding ? searchField.text : "",
+                "backwards": backwards, "again": again
+            })
+        }
+    }
+
+    onContentItemChanged: updatePdfState()
+    onFindingChanged: {
+        if (finding) {
+            searchField.forceActiveFocus()
+            find(false, false)
+        } else {
+            searchField.focus = false
+            find(false, false)
+        }
+        showChrome()
+    }
+
+    Timer {
+        id: pdfStateTimer
+
+        interval: 0
+        onTriggered: {
+            if (WebUtils.sparse && contentItem) {
+                contentItem.addMessageListener("embed:pdfState")
+                contentItem.addMessageListener("embed:find")
+                contentItem.sendAsyncMessage("embedui:pdfState", {"request": pdfRequest})
+            }
+        }
+    }
+
+    Connections {
+        target: contentItem
+        onSelectedTabChanged: updatePdfState()
+        onUrlChanged: updatePdfState()
+        onLoadedChanged: updatePdfState()
+        onRecvAsyncMessage: {
+            if (message === "embed:pdfState" && data.request === pdfRequest) {
+                isPdf = data.isPdf
+            }
+        }
+    }
+
     width: parent.width
 
     Item {
@@ -54,16 +117,75 @@ Column {
         height: Theme.paddingMedium
     }
 
-    Label {
+    Component {
+        id: connectionPage
+
+        Page {
+            SilicaFlickable {
+                anchors.fill: parent
+                contentHeight: connectionColumn.height
+
+                Column {
+                    id: connectionColumn
+
+                    width: parent.width
+                    bottomPadding: Theme.paddingLarge
+
+                    PageHeader {
+                        title: WebUtils.displayableUrl(toolBarRow.url)
+                    }
+
+                    Shared.ConnectionSummary {
+                        width: parent.width
+                        visible: toolBarRow.connectionDetailsEnabled
+                        security: toolBarRow.security
+                        onShowCertDetail: pageStack.animatorPush("com.jolla.settings.system.CertificateDetailsPage",
+                                                                 {"website": security.subjectDisplayName,
+                                                                  "details": security.serverCertDetails})
+                    }
+                }
+
+                VerticalScrollDecorator {}
+            }
+        }
+    }
+
+    Row {
+        visible: finding
         width: parent.width
-        height: toolsRow.height
-        verticalAlignment: Text.AlignVCenter
-        //: Shown when sign in to captive portal
-        //% "Sign in"
-        text: qsTrId("sailfish_captiveportal-la-sign_in")
-        maximumLineCount: 1
-        truncationMode: TruncationMode.Fade
-        color: Theme.highlightColor
+        height: visible ? searchField.height : 0
+
+        TextField {
+            id: searchField
+
+            width: parent.width - 3 * toolBarRow.iconWidth
+            //% "Find from page"
+            placeholderText: qsTrId("sailfish_browser-ph-type_find_from_page")
+            inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhNoPredictiveText
+            onTextChanged: find(false, false)
+            EnterKey.iconSource: "image://theme/icon-m-enter-next"
+            EnterKey.onClicked: {
+                find(false, true)
+                focus = false
+            }
+        }
+        IconButton {
+            width: toolBarRow.iconWidth
+            enabled: searchField.text.length > 0 && webView.findInPageHasResult
+            icon.source: "image://theme/icon-m-left"
+            onClicked: find(true, true)
+        }
+        IconButton {
+            width: toolBarRow.iconWidth
+            enabled: searchField.text.length > 0 && webView.findInPageHasResult
+            icon.source: "image://theme/icon-m-right"
+            onClicked: find(false, true)
+        }
+        IconButton {
+            width: toolBarRow.iconWidth
+            icon.source: "image://theme/icon-m-close"
+            onClicked: finding = false
+        }
     }
 
     Row {
@@ -75,37 +197,86 @@ Column {
         Shared.ExpandingButton {
             id: backIcon
 
+            visible: !SoftKeys.active
             height: parent.height
-            expandedWidth: toolBarRow.iconWidth
+            expandedWidth: visible ? toolBarRow.iconWidth : 0
             icon.source: "image://theme/icon-m-back"
             active: webView.canGoBack
             onTapped: webView.goBack()
         }
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            width: toolBarRow.width - (reloadButton.width + backIcon.width + toolsRow.leftPadding) + Theme.paddingMedium
-            color: Theme.highlightColor
+        BackgroundItem {
+            id: hostnameButton
 
-            text: {
-                if (url) {
-                    return WebUtils.displayableUrl(url)
-                } else {
-                    // Keep the translation id insync with ToolBar.qml's
-                    //% "Loading"
-                    //: Loading text that is visible when url is not yet resolved.
-                    return qsTrId("sailfish_captiveportal-la-loading")
+            width: toolBarRow.width - (reloadButton.width + backIcon.width
+                                      + closeButton.width
+                                      + findButton.width + saveButton.width) + Theme.paddingMedium
+            height: parent.height
+            enabled: toolBarRow.connectionDetailsEnabled
+            onClicked: pageStack.push(connectionPage)
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width
+                color: hostnameButton.highlighted ? Theme.primaryColor : Theme.highlightColor
+
+                text: {
+                    if (url) {
+                        return WebUtils.displayableUrl(url)
+                    } else {
+                        // Keep the translation id insync with ToolBar.qml's
+                        //% "Loading"
+                        //: Loading text that is visible when url is not yet resolved.
+                        return qsTrId("sailfish_captiveportal-la-loading")
+                    }
                 }
-            }
 
-            truncationMode: TruncationMode.Fade
+                truncationMode: TruncationMode.Fade
+            }
+        }
+
+        Shared.ExpandingButton {
+            id: closeButton
+
+            visible: (WebUtils.sparse || (browserPage.flowController && browserPage.flowController.activeFlow))
+                     && !(toolBarRow.contentItem && toolBarRow.contentItem.leftSoftKeyCloses)
+            width: visible ? toolBarRow.iconWidth : 0
+            height: parent.height
+            expandedWidth: toolBarRow.iconWidth
+            icon.source: "image://theme/icon-m-close"
+            active: true
+            onTapped: browserPage.closePage()
+        }
+
+        IconButton {
+            id: findButton
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: isPdf
+            width: visible ? toolBarRow.iconWidth : 0
+            icon.source: "image://theme/icon-m-search"
+            onClicked: finding = !finding
+        }
+
+        IconButton {
+            id: saveButton
+
+            anchors.verticalCenter: parent.verticalCenter
+            visible: isPdf
+            width: visible ? toolBarRow.iconWidth : 0
+            icon.source: "image://theme/icon-m-file-download-as-pdf"
+            onClicked: WebEngine.notifyObservers("embedui:download", {
+                "msg": "saveAsPdf", "windowId": contentItem.uniqueId,
+                "tabId": contentItem.selectedTabId
+            })
         }
 
         Shared.ExpandingButton {
             id: reloadButton
 
+            visible: !SoftKeys.active
             height: parent.height
-            expandedWidth: toolBarRow.iconWidth
+            expandedWidth: visible ? toolBarRow.iconWidth : 0
             icon.source: webView.loading ? "image://theme/icon-m-reset" : "image://theme/icon-m-refresh"
             active: webView.contentItem
             onTapped: {

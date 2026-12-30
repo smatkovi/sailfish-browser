@@ -1,6 +1,7 @@
 /****************************************************************************
 **
 ** Copyright (c) 2013 Jolla Ltd.
+** Copyright (c) 2026 Jolla Mobile Ltd
 ** Contact: Vesa-Matti Hartikainen <vesa-matti.hartikainen@jollamobile.com>
 **
 ****************************************************************************/
@@ -14,7 +15,7 @@
 
 #include <QAbstractListModel>
 #include <QStringList>
-#include <QMap>
+#include <QMultiMap>
 
 #include "bookmark.h"
 
@@ -26,6 +27,7 @@ class DeclarativeBookmarkModel : public QAbstractListModel
     Q_PROPERTY(bool activeUrlBookmarked READ activeUrlBookmarked NOTIFY activeUrlBookmarkedChanged FINAL)
 public:
     DeclarativeBookmarkModel(QObject *parent = 0);
+    ~DeclarativeBookmarkModel() override;
 
     enum BookmarkRoles {
            UrlRole = Qt::UserRole + 1,
@@ -67,6 +69,7 @@ private:
     QList<Bookmark*> bookmarks;
     // This map accelerates access to the `bookmarks` list's elements by their URL.
     // Consider this as an analog of a DB index for `bookmarks` table indexed by URLs.
-    QMap<QString, int> bookmarkIndexes;
+    // multimap as there might be many bookmarks for the same url
+    QMultiMap<QString, int> bookmarkIndexes;
 };
 #endif // DECLARATIVEBOOKMARKMODEL_H

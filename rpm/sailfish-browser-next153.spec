@@ -1,4 +1,4 @@
-%global min_xulrunner_version 115.35.1
+%global min_xulrunner_version 153.4.0
 %global min_qtmozembed_version 1.56.0
 %global min_embedlite_components_version 2.0.0
 %global min_sailfishwebengine_version 1.7.0
@@ -8,11 +8,12 @@
 Name:       sailfish-browser-next153
 
 Summary:    Sailfish Browser
-Version:    3.0.0
-Release:    7
-License:    MPLv2.0
-Url:        https://github.com/sailfishos/sailfish-browser-next153
+Version:    3.1.0
+Release:    1
+License:    MPLv2.0 and LGPLv2.1
+Url:        https://github.com/smatkovi/sailfish-browser
 Source0:    %{name}-%{version}.tar.bz2
+BuildRequires:  lipstick-qt5-devel
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Qml)
 BuildRequires:  pkgconfig(Qt5Gui)
@@ -49,17 +50,18 @@ Requires: sailjail-launch-approval
 Requires: desktop-file-utils
 Requires: qt5-qtgraphicaleffects
 Requires: nemo-qml-plugin-policy-qt5 >= 0.0.4
+Requires: nemo-qml-plugin-dbus-qt5
 Requires: sailfish-policy >= 0.3.31
 Requires: libkeepalive >= 1.7.0
 Requires: sailfish-components-pickers-qt5 >= 0.1.7
 Requires: nemo-qml-plugin-notifications-qt5 >= 1.0.12
+Requires: amber-qml-plugin-mpris >= 1.2.10
 # The stock browser booster preloads the stock engine; a -next153 process would
 # then map two libxul copies. The icon starts through D-Bus activation, so the
 # booster is not needed here.
 Requires: nemo-qml-plugin-connectivity
 Requires: jolla-settings >= 0.11.29
 Requires: jolla-settings-system >= 1.0.70
-Requires: sailfish-policy
 Obsoletes: sailfish-browser-next153-settings <= 2.3.29
 Provides: sailfish-browser-next153-settings > 2.3.29
 
@@ -84,6 +86,7 @@ Requires:   %{name} = %{version}-%{release}
 Requires:   qt5-qtdeclarative-devel-tools
 Requires:   qt5-qtdeclarative-import-qttest
 Requires:   mce-tools
+Requires:   /usr/bin/dbus-run-session
 
 %description tests
 Unit tests and additional data needed for functional tests
@@ -124,7 +127,7 @@ fi
 /sbin/ldconfig || :
 
 %files
-%license LICENSE.txt
+%license LICENSES/MPL-2.0.txt LICENSES/LGPL-2.1.txt
 %{_bindir}/%{name}
 %{_bindir}/%{captiveportal}
 %{_datadir}/applications/%{name}.desktop
@@ -138,10 +141,12 @@ fi
 %{_datadir}/translations/settings-%{name}_eng_en.qm
 %{_datadir}/dbus-1/services/*.service
 %{_oneshotdir}/*
+%{_userunitdir}/user-session.target.d/50-%{name}.conf
 # Let main package own import root level
 %dir %{_libdir}/qt5/qml/org/sailfishos/browsernext153
 %{_libdir}/libsailfishbrowser-next153.so.*
 %exclude %{_libdir}/libsailfishbrowser-next153.so
+%{_libdir}/qt5/qml/SailfishNext153/CaptivePortal
 %{_sharedstatedir}/environment/nemo/*
 %{_libexecdir}/jolla-vault/units/vault-browser-next153
 %{_datadir}/jolla-vault/units/BrowserNext153.json
@@ -157,6 +162,12 @@ fi
 /opt/tests/%{name}
 
 %changelog
+* Tue Dec 30 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.1.0-1
+- Rebased onto the Jolla ESR153 browser (native content window, sparse mode,
+  runtime tab traversal); keeps the -next153 identity, the extensions page,
+  the notification and autoplay permissions and the Nemo.Notifications bridge
+- MimeType line restored so the browser offers itself for HTML and http(s)
+
 * Thu Aug 27 2026 Sebastian Matkovich <sebastianmatkovich@gmail.com> - 3.0.0-7
 - No functional change; rebuilt against the reworked extension bindings.
 
