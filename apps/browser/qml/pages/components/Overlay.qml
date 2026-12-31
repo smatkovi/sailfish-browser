@@ -83,6 +83,15 @@ Shared.Background {
         overlayAnimator.showChrome()
     }
 
+    // Strg+L: Adressleiste oeffnen und den aktuellen Verweis zur Bearbeitung
+    // anbieten - dieselben Schritte wie beim Antippen der Leiste.
+    function focusUrlEntry() {
+        _showUrlEntry = true
+        _overlayGap = Qt.binding(function () { return overlayAnimator.fullscreenGap })
+        searchField.resetUrl(browserPage.url)
+        overlayAnimator.showOverlay()
+    }
+
     function enterNewTabUrl(action) {
         searchField.enteringNewTabUrl = true
         _showUrlEntry = true

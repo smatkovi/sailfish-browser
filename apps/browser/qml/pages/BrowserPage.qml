@@ -48,39 +48,9 @@ Page {
     property Item debug
 
     // Disabled actions still claim their keys; release the slots for text editing.
-    SoftKeys.left: webView.imOpened && !browserPage.keypadClears ? null : leftAction
 
-    SoftKeyAction {
-        id: leftAction
 
-        actionType: browserPage.keypadClears ? SoftKeyAction.ClearAction : SoftKeyAction.BackAction
-        text: !webView.imOpened && chromeHostView && !chromeHostView.canGoBack
-              //% "Close"
-              ? qsTrId("sailfish_browser-la-softkey_close") : ""
-        onTriggered: {
-            if (!browserPage.keypadClears && !webView.imOpened && chromeHostView) {
-                if (chromeHostView.canGoBack) browserPage.goBack()
-                else browserPage.closeTabWithTransition()
-            }
-        }
-    }
 
-    SoftKeys.right: !webView.imOpened ? navigationAction : null
-
-    SoftKeyAction {
-        id: navigationAction
-
-        enabled: !!chromeHostView
-        text: browserPage.viewLoading
-              //% "Stop"
-              ? qsTrId("sailfish_browser-la-softkey_stop")
-              //% "Refresh"
-              : qsTrId("sailfish_browser-la-softkey_refresh")
-        onTriggered: {
-            if (browserPage.viewLoading) browserPage.stop()
-            else browserPage.reload()
-        }
-    }
 
     property alias overlay: overlay
     property alias tabs: webView.tabModel
@@ -2186,6 +2156,13 @@ Page {
     orientationTransitions: orientationFader.orientationTransition
 
     Keys.onPressed: {
+        // Hardwaretastatur: Strg+L springt in die Adressleiste, wie auf dem
+        // Schreibtisch gewohnt.
+        if (event.key === Qt.Key_L && (event.modifiers & Qt.ControlModifier)) {
+            overlay.focusUrlEntry()
+            event.accepted = true
+            return
+        }
         webView.handleKeyPress(event.key)
     }
 
@@ -2598,8 +2575,6 @@ Page {
             BrowserContentView {
                 id: chromeView
 
-                SoftKeys.left: browserPage.SoftKeys.left
-                SoftKeys.right: browserPage.SoftKeys.right
 
                 readonly property real systemTextZoom: Math.pow(
                         Theme.fontSizeMedium / Theme.fontSizeMediumBase, 1.25)
@@ -2687,7 +2662,6 @@ Page {
                                      ? browserPage._hostedCutoutBottom : 0
                 safeAreaInsetLeft: browserPage.hostedDisplayCutoutAllowed
                                    ? browserPage._hostedCutoutLeft : 0
-                backgroundMediaEnabled: true
                 throttlePainting: !webView.foreground || !browserPage.visible
                                   || privateMode !== webView.privateMode
 
