@@ -35,6 +35,14 @@ Page {
         anchors.fill: parent
         model: addonsModel
 
+        PullDownMenu {
+            MenuItem {
+                //% "Add extension"
+                text: qsTrId("sailfish_browser-me-add_extension")
+                onClicked: pageStack.animatorPush(Qt.resolvedUrl("AddExtensionPage.qml"))
+            }
+        }
+
         header: PageHeader {
             //% "Extensions"
             title: qsTrId("sailfish_browser-he-extensions")
@@ -111,8 +119,8 @@ Page {
             enabled: addonsModel.count === 0
             //% "No extensions installed"
             text: qsTrId("sailfish_browser-la-no_extensions")
-            //% "Copy an .xpi file into the extensions folder of the browser profile"
-            hintText: qsTrId("sailfish_browser-la-no_extensions_hint")
+            //% "Pull down to search addons.mozilla.org, or copy an .xpi file into the extensions folder of the browser profile"
+            hintText: qsTrId("sailfish_browser-la-no_extensions_hint2")
         }
 
         VerticalScrollDecorator {}
