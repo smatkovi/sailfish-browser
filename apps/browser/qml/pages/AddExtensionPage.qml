@@ -21,8 +21,8 @@ Page {
     property bool searching
     property string failedUrl
 
-    function search() {
-        var query = searchField.text.trim()
+    function search(text) {
+        var query = text.trim()
         if (!query) {
             resultsModel.clear()
             return
@@ -61,7 +61,7 @@ Page {
                 EnterKey.iconSource: "image://theme/icon-m-enter-accept"
                 EnterKey.onClicked: {
                     focus = false
-                    page.search()
+                    page.search(text)
                 }
             }
         }
